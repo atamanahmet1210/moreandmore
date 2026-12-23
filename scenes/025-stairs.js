@@ -1,0 +1,9 @@
+import * as K from '../engine/kit.js';
+const { S, P, E, kf, man, hill, poly, cloud, stars, water, flame, word, flag, birds, glow, line, box, dot, ground, seg, ease, out, lerp, mix, clamp, rng, sin, cos, PI, AMBER, GREY, INK } = K;
+const N = 15, SW = 84, SH = 62;
+export default S({ title: 'Everyone waits for the elevator 🛗', caption: 'The easy way has a queue. The hard way is empty.\n\nWhich line are you standing in?', tags: ['discipline', 'success', 'mindset'], seed: 241, drop: 2.4, hits: [[1.4, 'tick'], [7.4, 'thud']],
+  sky: ['#2b2f4c', '#6b6888', '#455a94', '#ffc487'], w: [4.5, 7.6], end: [8, 'THE STAIRS', 'WERE ALWAYS OPEN.'], labels: [['EVERYONE WAITED', 0, 2.8]],
+  cam: t => [kf(t, [2.2, -60], [6.4, 1080], [7.8, 520]), kf(t, [2.2, -230], [6.4, -960], [7.8, -520]), kf(t, [2.2, 1], [6.4, 1], [7.8, .47])],
+  world(c, t, w) { glow(c, 1500, -1350, 1300, '#ffdca0', w); ground(c, '#151830'); box(c, -420, -1000, 330, 1000, 6, '#22264a'); box(c, -372, -372, 234, 372, 4, '#0d1022'); box(c, -364, -364, 107, 364, 2, '#7d86a8'); box(c, -253, -364, 107, 364, 2, '#7d86a8'); box(c, -345, -450, 180, 54, 8, '#0d1022'); if (sin(t * 5) > -.5) word(c, 'COMING SOON', -255, -423, 24, '#ff8a6a');
+    for (let i = 0; i < N; i++) box(c, 240 + i * SW, -(i + 1) * SH, 3000, 3000, 4, i % 2 ? '#1b1f3e' : '#1e2345'); for (let i = 0; i < 4; i++) man(c, -330 + i * 92, 0, t + i * .7, { face: -1, s: .94, scarf: [GREY, '#7f93b0', '#a08aa8', '#86a094'][i], wind: .15, eyes: i % 2 ? 'open' : 'sad', look: [.1, -.8 + i * .2], ...(i === 2 ? { hands: [[40, 40], [50, 34]] } : {}) });
+    const go = seg(t, 1.6, 2.6), u = seg(t, 2.6, 7.4) * N, b = Math.floor(u), k = ease(u - b), x = t < 2.6 ? lerp(60, 200, go) : 200 + (Math.min(b, N) + (b < N ? k : 0)) * SW, y = t < 2.6 ? 0 : -(Math.min(b, N) + (b < N ? k : 0)) * SH - sin(k * PI) * 24; man(c, x, y, t, t < 1.6 ? { face: t < 1 ? -1 : 1, look: [.5, -.2] } : t < 7.4 ? P.walk(x * 1.1, { lean: .2 }) : P.cheer(t)); } });

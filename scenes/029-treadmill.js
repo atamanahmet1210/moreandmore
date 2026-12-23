@@ -1,0 +1,9 @@
+import * as K from '../engine/kit.js';
+const { S, P, E, kf, man, hill, poly, cloud, stars, water, flame, word, flag, birds, glow, line, box, dot, ground, seg, ease, out, lerp, mix, clamp, rng, sin, cos, PI, AMBER, GREY, INK } = K;
+export default S({ title: 'Busy is not forward 🏃', caption: 'Ten thousand steps. Same place.\n\nWhat moved you today?', tags: ['productivity', 'focus', 'mindset'], seed: 285, drop: 2, hits: [[7.6, 'thud']],
+  sky: ['#2e2c50', '#8a6a86', '#5a5aa0', '#ffbd80'], w: [5, 7.8], end: [8, 'BUSY IS NOT', 'FORWARD.'], labels: [[t => 'STEPS ' + (Math.floor(Math.min(t, 7) * 1430)).toLocaleString('en-US'), 0, 4.6, 74]],
+  cam: t => [kf(t, [3.4, 0], [6.4, 640], [8, 560]), -230, kf(t, [3.4, 1.15], [6.4, .9], [8, .7])],
+  world(c, t, w) { glow(c, 1050, -420, 1000, '#ffdc9c', w); hill(c, '#4b4470', -2000, 3000, x => -170 - 90 * sin(x * .003)); ground(c, '#1a1830'); for (let i = 0; i < 30; i++) line(c, [[-900 + i * 90, 40], [-860 + i * 90, 40]], 6, 'rgba(255,255,255,.12)'); flag(c, 1130, 0, t, 210);
+    const X = -110; box(c, X - 170, -46, 340, 34, 17, '#3a3a5c'); c.save(); c.beginPath(); c.roundRect(X - 170, -46, 340, 12, 6); c.clip(); for (let i = 0; i < 9; i++) box(c, X + 170 - ((t * 420 + i * 44) % 400), -46, 22, 12, 0, '#8a8ab0'); c.restore(); line(c, [[X + 140, -30], [X + 176, -290]], 14, '#3a3a5c'); box(c, X + 120, -318, 92, 56, 8, '#3a3a5c'); box(c, X + 128, -310, 76, 40, 4, '#7fe0b0'); for (const q of [-150, 150]) box(c, X + q - 12, -14, 24, 16, 2, '#23233e');
+    const tired = t > 6.4; man(c, X, -46, t, P.run(t * 420), { scarf: GREY, wind: .5, eyes: tired ? 'sad' : 'open' }); for (let i = 0; i < 4; i++) { const k = (t * 1.6 + i / 4) % 1; dot(c, X - 30 - k * 70, -370 + k * 50 - i * 9, 6 * (1 - k), '#9fd4f5'); }
+    const x = 130 + 930 * seg(t, .4, 7.7); man(c, x, 0, t, t < 7.7 ? P.walk(x, { wind: .6 }) : P.cheer(t)); } });

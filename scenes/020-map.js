@@ -1,0 +1,9 @@
+import * as K from '../engine/kit.js';
+const { S, P, E, kf, man, hill, poly, cloud, stars, water, flame, word, flag, birds, glow, line, box, dot, ground, seg, ease, out, lerp, mix, clamp, rng, sin, cos, PI, AMBER, GREY, INK } = K;
+export default S({ title: 'The map kept growing 🗺️', caption: 'At some point planning is just a nicer word for hiding.\n\nWhat have you been planning for too long?', tags: ['juststart', 'overthinking', 'mindset'], seed: 186, drop: 2.2, hits: [[1, 'tick'], [2, 'tick'], [3, 'tick'], [7.6, 'thud']],
+  sky: ['#3b4a5e', '#a89a8c', '#5b7fae', '#ffd08e'], w: [5.4, 8], end: [8, 'THE MAP GOT BIGGER.', 'HE NEVER LEFT.'], labels: [['ONE MORE DETAIL...', 0, 2.8]],
+  cam: t => [kf(t, [2.2, -20], [6, 860], [7.8, 560]), kf(t, [6, -230], [7.8, -330]), kf(t, [2.2, 1.12], [6, .95], [7.8, .6])],
+  world(c, t, w) { glow(c, 1300, -520, 1000, '#ffdfa0', w); const f = x => x < 500 ? 0 : -260 * ease((x - 500) / 700); hill(c, '#2a3040', -2500, 4000, x => -120 - 110 * sin(x * .003 + 1)); hill(c, '#171c2a', -2500, 4000, f); const x = 120 + 1080 * E(t, 1.8, 7.6);
+    flag(c, 1290, -260, t, 190); const m = seg(t, 0, 8); const mw = 150 + 420 * m, mh = 90 + 230 * m; man(c, -140, 0, t, { scarf: GREY, look: [.5, .5], eyes: 'open', wind: .2, hands: [[40, 20], [66, 24]] });
+    c.save(); c.translate(-94 - mw * .28, -232); c.rotate(.03 * sin(t * 2)); poly(c, [[0, 0], [mw * .33, 12], [mw * .66, 0], [mw, 12], [mw, mh + 12], [mw * .66, mh], [mw * .33, mh + 12], [0, mh]], '#efe2c4'); c.strokeStyle = '#c0603c'; c.lineWidth = 5; c.setLineDash([12, 10]); c.beginPath(); c.moveTo(14, mh * .8); for (let i = 1; i < 9; i++) c.lineTo(14 + i * (mw - 34) / 8, mh * (.5 + .35 * sin(i * 2.1 + Math.floor(t)))); c.stroke(); c.setLineDash([]); c.restore();
+    man(c, x, f(x), t, t < 7.6 && t > 1.8 ? P.walk(x, { eyes: 'open', face: 1 }) : t <= 1.8 ? { look: [.8, 0], wind: .6 } : P.cheer(t)); } });

@@ -1,0 +1,8 @@
+import * as K from '../engine/kit.js';
+const { S, P, E, kf, man, hill, poly, cloud, stars, water, flame, word, flag, birds, glow, line, box, dot, ground, seg, ease, out, lerp, mix, clamp, rng, sin, cos, PI, AMBER, GREY, INK } = K;
+export default S({ title: 'The cage had one wall ⛓️', caption: 'He only ever looked at the bars.\n\nTurn around once today.', tags: ['freedom', 'perspective', 'mindset'], seed: 274, drop: 5.4, hits: [[.7, 'thud'], [1.6, 'thud'], [2.5, 'thud'], [3.4, 'thud'], [5.4, 'tick']],
+  sky: ['#1f2436', '#4a4a60', '#4b6ea8', '#ffd291'], w: [5.4, 7.6], end: [8.1, 'THE CAGE HAD ONE WALL.', 'HE ONLY FACED THAT ONE.'], labels: [['TRAPPED', 0, 4, 84]],
+  cam: t => [kf(t, [4, 90], [7.4, -190]), -230, kf(t, [4, 1.35], [7.4, .8])],
+  world(c, t, w) { glow(c, -700, -520, 1200, '#ffe0a0', w); hill(c, mix('#2a2c40', '#6f8a8a', w), -3000, 2000, x => -90 - 70 * sin(x * .004)); ground(c, mix('#151724', '#20303a', w)); const r = rng(6); for (let i = 0; i < 60 * w; i++) { const x = -1100 + r() * 1100, h = 14 + r() * 26; line(c, [[x, 2], [x + sin(t * 2 + i) * 4, -h]], 4, '#3f6a58'); dot(c, x, -h, 7, i % 2 ? AMBER : '#ff8a6a'); }
+    const sh = t < 4 ? sin(t * 45) * 4 * Math.max(0, sin(t * 7 - 3)) : 0; const go = E(t, 5.9, 9.6) * 520, x = 60 - go; const m = t < 4 ? { ...P.push(t), lean: .2, hip: 124, eyes: 'sad', hands: [[84, 14], [88, -30]], feet: [[-30, 0], [20, 0]] } : t < 5 ? P.slump : t < 5.9 ? { face: -1, look: [.7, -.2] } : t < 9.6 ? { ...P.walk(go), face: -1, eyes: 'happy' } : { ...P.cheer(t), face: -1 }; man(c, x, 0, t, m);
+    box(c, 118 + sh, -520, 360, 26, 6, '#5a6078'); for (let i = 0; i < 6; i++) box(c, 130 + i * 62 + sh, -510, 20, 512, 6, '#7a8098'); box(c, 118 + sh, -120, 360, 18, 6, '#5a6078'); } });

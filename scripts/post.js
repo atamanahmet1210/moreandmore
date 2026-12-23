@@ -22,11 +22,11 @@ const api = {
   async instagram({ id, s, file, tags }, mark) { // Meta videoyu herkese açık adresten çeker
     try { execFileSync('gh', ['release', 'view', 'media'], { stdio: 'ignore' }); } catch { execFileSync('gh', ['release', 'create', 'media', '--title', 'media', '--notes', 'video files']); }
     execFileSync('gh', ['release', 'upload', 'media', file, '--clobber']);
-    const url = `https://github.com/${E.GITHUB_REPOSITORY}/releases/download/media/${id}.mp4`, G = 'https://graph.instagram.com/v23.0', h = { Authorization: 'Bearer ' + E.IG_TOKEN };
+    const url = `https://github.com/${E.GITHUB_REPOSITORY}/releases/download/media/${id}.mp4`, G = 'https://graph.facebook.com/v23.0', h = { Authorization: 'Bearer ' + E.IG_TOKEN };
     const post = (p, b, w) => fetch(`${G}/${p}`, { method: 'POST', headers: h, body: new URLSearchParams(b) }).then(r => j(r, w));
-    const me = await j(await fetch(`${G}/me?fields=user_id`, { headers: h }), 'Instagram hesabı'), c = await post(`${me.user_id}/media`, { media_type: 'REELS', video_url: url, caption: `${s.caption}\n\n${tags}`, share_to_feed: 'true' }, 'Instagram hazırlık');
+    const c = await post(`${E.IG_USER_ID}/media`, { media_type: 'REELS', video_url: url, caption: `${s.caption}\n\n${tags}`, share_to_feed: 'true' }, 'Instagram hazırlık');
     for (let i = 0; ; i++) { const q = await j(await fetch(`${G}/${c.id}?fields=status_code,status`, { headers: h }), 'Instagram durum'); if (q.status_code === 'FINISHED') break; if (q.status_code === 'ERROR' || i > 40) throw new Error('Instagram işleme: ' + q.status); await new Promise(r => setTimeout(r, 10000)); }
-    mark(); return (await post(`${me.user_id}/media_publish`, { creation_id: c.id }, 'Instagram yayın')).id;
+    mark(); return (await post(`${E.IG_USER_ID}/media_publish`, { creation_id: c.id }, 'Instagram yayın')).id;
   }
 };
 let bad = 0; const made = {};

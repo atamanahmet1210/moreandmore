@@ -1,10 +1,10 @@
 // Sıradaki videoyu üretir ve YouTube + Instagram'a yükler. Yapay zekâ çağrısı yoktur, token harcamaz.
 // DRY_RUN=1: yalnızca üretir, hiçbir yere yüklemez.
-import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { pathToFileURL } from 'node:url'; import { render } from '../engine/render.js';
+import fs from 'node:fs'; import path from 'node:path'; import { execFileSync } from 'node:child_process'; import { pathToFileURL } from 'node:url'; import { render } from '../engine/render.js'; import { slot, targets as conf, due } from './slot.js';
 const E = process.env, STATE = 'state.json', dry = E.DRY_RUN === '1';
 const state = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE)) : {}, save = () => fs.writeFileSync(STATE, JSON.stringify(state, null, 1));
 const ids = fs.readdirSync('scenes').filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).sort();
-const targets = [E.YT_REFRESH_TOKEN && 'youtube', E.IG_TOKEN && 'instagram'].filter(Boolean);
+const targets = conf(E), now = slot(), done = p => { (state._slot ??= {})[p] = now; };
 if (!dry && !targets.length) throw new Error('Yükleme anahtarları tanımlı değil');
 // Her platformun sırası ayrıdır: biri geride kalsa da diğeri boş geçmez. "pending": yükleme sonucu belirsiz, çift paylaşım olmasın diye elle bakılır.
 const queue = p => ids.filter(i => !state[i]?.[p]);
@@ -30,9 +30,9 @@ const api = {
   }
 };
 let bad = 0; const made = {};
-for (const p of targets) {
-  const id = queue(p)[0]; if (!id) { bad = 1; console.error(p + ': Kuyruk boş, scenes/ klasörüne yeni sahne eklenmeli'); continue; }
-  try { const v = made[id] ??= await make(id); state[id] ??= {}; state[id][p] = await api[p](v, () => { state[id][p] = 'pending'; save(); }); state[id].at = new Date().toISOString(); console.log(p, id, 'tamam', state[id][p]); } catch (e) { bad = 1; console.error(p, id, e.message); }
+for (const p of due(state, E)) {
+  const id = queue(p)[0]; if (!id) { bad = 1; done(p); save(); console.error(p + ': Kuyruk boş, scenes/ klasörüne yeni sahne eklenmeli'); continue; }
+  try { const v = made[id] ??= await make(id); state[id] ??= {}; state[id][p] = await api[p](v, () => { state[id][p] = 'pending'; done(p); save(); }); done(p); state[id].at = new Date().toISOString(); console.log(p, id, 'tamam', state[id][p]); } catch (e) { bad = 1; console.error(p, id, e.message); }
   save();
 }
 const left = Math.min(...targets.map(p => queue(p).length)); console.log('kuyrukta kalan', left);

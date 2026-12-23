@@ -6,23 +6,20 @@ const state = fs.existsSync(STATE) ? JSON.parse(fs.readFileSync(STATE)) : {}, sa
 const ids = fs.readdirSync('scenes').filter(f => f.endsWith('.js')).map(f => f.slice(0, -3)).sort();
 const targets = [E.YT_REFRESH_TOKEN && 'youtube', E.IG_TOKEN && 'instagram'].filter(Boolean);
 if (!dry && !targets.length) throw new Error('Yükleme anahtarları tanımlı değil');
-// Yarım kalan (tek platforma giden) video önce tamamlanır. "pending": yükleme sonucu belirsiz, çift paylaşım olmasın diye elle bakılır.
-const need = id => targets.filter(p => !state[id]?.[p]);
-const id = dry ? (E.SCENE || ids[0]) : ids.find(i => need(i).length);
-if (!id) throw new Error('Kuyruk boş: scenes/ klasörüne yeni sahne eklenmeli');
-const { default: s } = await import(pathToFileURL(path.resolve('scenes', id + '.js'))), file = await render(id); console.log('üretildi', file);
-if (dry) process.exit(0);
+// Her platformun sırası ayrıdır: biri geride kalsa da diğeri boş geçmez. "pending": yükleme sonucu belirsiz, çift paylaşım olmasın diye elle bakılır.
+const queue = p => ids.filter(i => !state[i]?.[p]);
+const make = async id => { const { default: s } = await import(pathToFileURL(path.resolve('scenes', id + '.js'))), file = await render(id); console.log('üretildi', file); return { id, s, file, tags: s.tags.map(t => '#' + t).join(' ') }; };
+if (dry) { await make(E.SCENE || ids[0]); process.exit(0); }
 const j = async (r, w) => { const b = await r.json().catch(() => ({})); if (!r.ok) throw new Error(`${w}: ${r.status} ${JSON.stringify(b.error?.message || b.error || b)}`); return b; };
-const tags = s.tags.map(t => '#' + t).join(' ');
 const api = {
-  async youtube(mark) {
+  async youtube({ s, file, tags }, mark) {
     const tk = await j(await fetch('https://oauth2.googleapis.com/token', { method: 'POST', body: new URLSearchParams({ client_id: E.YT_CLIENT_ID, client_secret: E.YT_CLIENT_SECRET, refresh_token: E.YT_REFRESH_TOKEN, grant_type: 'refresh_token' }) }), 'YouTube oturumu');
     const body = fs.readFileSync(file), auth = { Authorization: 'Bearer ' + tk.access_token };
     const r = await fetch('https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', { method: 'POST', headers: { ...auth, 'Content-Type': 'application/json', 'X-Upload-Content-Type': 'video/mp4', 'X-Upload-Content-Length': String(body.length) }, body: JSON.stringify({ snippet: { title: s.title.slice(0, 100), description: `${s.caption}\n\n${tags} #shorts`, tags: s.tags, categoryId: '27', defaultLanguage: 'en' }, status: { privacyStatus: E.YT_PRIVACY || 'public', selfDeclaredMadeForKids: false } }) });
     if (!r.ok) await j(r, 'YouTube başlatma'); mark();
     return (await j(await fetch(r.headers.get('location'), { method: 'PUT', headers: { ...auth, 'Content-Type': 'video/mp4' }, body }), 'YouTube yükleme')).id;
   },
-  async instagram(mark) { // Meta videoyu herkese açık adresten çeker
+  async instagram({ id, s, file, tags }, mark) { // Meta videoyu herkese açık adresten çeker
     try { execFileSync('gh', ['release', 'view', 'media'], { stdio: 'ignore' }); } catch { execFileSync('gh', ['release', 'create', 'media', '--title', 'media', '--notes', 'video files']); }
     execFileSync('gh', ['release', 'upload', 'media', file, '--clobber']);
     const url = `https://github.com/${E.GITHUB_REPOSITORY}/releases/download/media/${id}.mp4`, G = 'https://graph.instagram.com/v23.0', h = { Authorization: 'Bearer ' + E.IG_TOKEN };
@@ -32,8 +29,12 @@ const api = {
     mark(); return (await post(`${me.user_id}/media_publish`, { creation_id: c.id }, 'Instagram yayın')).id;
   }
 };
-let bad = 0; state[id] ??= {};
-for (const p of need(id)) { try { state[id][p] = await api[p](() => { state[id][p] = 'pending'; save(); }); state[id].at = new Date().toISOString(); console.log(p, 'tamam', state[id][p]); } catch (e) { bad = 1; console.error(e.message); } save(); }
-const left = ids.filter(i => need(i).length).length; console.log('kuyrukta kalan', left);
+let bad = 0; const made = {};
+for (const p of targets) {
+  const id = queue(p)[0]; if (!id) { bad = 1; console.error(p + ': Kuyruk boş, scenes/ klasörüne yeni sahne eklenmeli'); continue; }
+  try { const v = made[id] ??= await make(id); state[id] ??= {}; state[id][p] = await api[p](v, () => { state[id][p] = 'pending'; save(); }); state[id].at = new Date().toISOString(); console.log(p, id, 'tamam', state[id][p]); } catch (e) { bad = 1; console.error(p, id, e.message); }
+  save();
+}
+const left = Math.min(...targets.map(p => queue(p).length)); console.log('kuyrukta kalan', left);
 if (E.GITHUB_OUTPUT) fs.appendFileSync(E.GITHUB_OUTPUT, `left=${left}\n`);
 process.exitCode = bad;

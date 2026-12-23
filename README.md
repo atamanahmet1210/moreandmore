@@ -1,0 +1,5 @@
+# more&more
+Original hand-coded stickman metaphor shorts. Every scene is one file in `scenes/`.
+- `node engine/render.js 001-seed` renders one video to `out/`
+- `DRY_RUN=1 SCENE=001-seed node scripts/post.js` renders without uploading
+- `.github/workflows/post.yml` posts the next scene twice a day; `state.json` records what was posted

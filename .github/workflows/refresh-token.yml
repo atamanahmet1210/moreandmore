@@ -1,0 +1,13 @@
+name: refresh-instagram-token
+on: { schedule: [{ cron: '41 9 * * 1' }], workflow_dispatch: }
+permissions: {}
+jobs:
+  refresh: # Instagram anahtarı 60 günde biter; haftalık yenilenir
+    runs-on: ubuntu-latest
+    steps:
+      - env: { IG_TOKEN: '${{ secrets.IG_TOKEN }}', GH_TOKEN: '${{ secrets.GH_PAT }}' }
+        run: |
+          [ -n "$IG_TOKEN" ] || { echo "IG_TOKEN yok"; exit 0; }
+          T=$(curl -fsS -G https://graph.instagram.com/refresh_access_token -d grant_type=ig_refresh_token --data-urlencode "access_token=$IG_TOKEN" | jq -er .access_token)
+          echo "::add-mask::$T"
+          printf %s "$T" | gh secret set IG_TOKEN -R "$GITHUB_REPOSITORY"

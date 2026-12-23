@@ -1,0 +1,35 @@
+name: post
+on:
+  schedule: # 11:17 ve 18:17 New York (kış saati)
+    - cron: '17 16 * * *'
+    - cron: '17 23 * * *'
+  workflow_dispatch:
+concurrency: { group: post, cancel-in-progress: false }
+permissions: { contents: write, issues: write }
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: npm ci
+      - id: post
+        run: node scripts/post.js
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+          IG_TOKEN: ${{ secrets.IG_TOKEN }}
+      - name: save state
+        if: always()
+        run: |
+          [ -f state.json ] || exit 0
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add state.json; git diff --cached --quiet || { git commit -qm "state"; git pull -q --rebase; git push -q; }
+      - name: low queue warning
+        if: always() && steps.post.outputs.left != '' && fromJSON(steps.post.outputs.left) < 10
+        run: gh issue list --state open --search "Queue low in:title" --json number -q '.[0].number' | grep -q . || gh issue create --title "Queue low" --body "${{ steps.post.outputs.left }} videos left. Add new scenes."

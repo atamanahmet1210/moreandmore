@@ -1,0 +1,1 @@
+{"name":"moreandmore","private":true,"type":"module","scripts":{"render":"node engine/render.js"},"dependencies":{"@fontsource/space-grotesk":"^5.3.1","@napi-rs/canvas":"^1.2.1"}}

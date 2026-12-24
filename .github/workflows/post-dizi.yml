@@ -1,0 +1,58 @@
+name: post-dizi
+# Gece Dizileri: günde 1 bölüm, 20:30 Türkiye. Zamanlayıcı, kanal açılışında eklenecek:
+#   schedule: [{ cron: '11,41 0-3,9-23 * * *' }]
+on:
+  workflow_dispatch:
+permissions: { contents: write, issues: write, actions: read }
+env:
+  CHANNEL: gece
+  STATE: state-dizi.json
+  GH_TOKEN: ${{ github.token }}
+  YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+  YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+  YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN_GECE }}
+  IG_TOKEN: ${{ secrets.IG_TOKEN_GECE }}
+  IG_USER_ID: ${{ vars.IG_USER_ID_GECE }}
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs: { due: "${{ steps.slot.outputs.due }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - id: slot
+        run: |
+          node scripts/slot.js > s; . ./s; cat s
+          if [ "$due" = true ] && [ "$wait" -gt 0 ]; then
+            older=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/post-dizi.yml/runs?status=in_progress&event=schedule" --jq "[.workflow_runs[]|select(.id<$GITHUB_RUN_ID)]|length")
+            if [ "$older" -gt 0 ]; then echo "başka çalışma zaten bekliyor"; due=false; else sleep "$wait"; fi
+          fi
+          echo "due=$due" >> "$GITHUB_OUTPUT"
+  post:
+    needs: wait
+    if: needs.wait.outputs.due == 'true'
+    concurrency: { group: post-dizi, cancel-in-progress: false }
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - id: slot
+        run: node scripts/slot.js | tee -a "$GITHUB_OUTPUT"
+      - if: steps.slot.outputs.due == 'true'
+        run: npm ci
+      - id: post
+        if: steps.slot.outputs.due == 'true'
+        run: node scripts/post.js
+      - name: save state
+        if: always()
+        run: |
+          [ -f "$STATE" ] || exit 0
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git add "$STATE"; git diff --cached --quiet || { git commit -qm "state dizi"; for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done; }
+      - name: low queue warning
+        if: always() && steps.post.outputs.left != '' && fromJSON(steps.post.outputs.left) < 2
+        run: gh issue list --state open --search "Dizi queue low in:title" --json number -q '.[0].number' | grep -q . || gh issue create --title "Dizi queue low" --body "${{ steps.post.outputs.left }} episodes left."

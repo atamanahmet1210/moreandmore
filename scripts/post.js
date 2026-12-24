@@ -24,7 +24,7 @@ const api = {
     if (!SHOW) { try { execFileSync('gh', ['release', 'view', REL], { stdio: 'ignore' }); } catch { execFileSync('gh', ['release', 'create', REL, '--title', REL, '--notes', 'video files']); } execFileSync('gh', ['release', 'upload', REL, file, '--clobber']); }
     const url = `https://github.com/${E.GITHUB_REPOSITORY}/releases/download/${REL}/${id}.mp4`, G = 'https://graph.facebook.com/v23.0', h = { Authorization: 'Bearer ' + E.IG_TOKEN };
     const post = (p, b, w) => fetch(`${G}/${p}`, { method: 'POST', headers: h, body: new URLSearchParams(b) }).then(r => j(r, w));
-    const c = await post(`${E.IG_USER_ID}/media`, { media_type: 'REELS', video_url: url, caption: `${s.caption}\n\n${tags}`, share_to_feed: 'true' }, 'Instagram hazırlık');
+    const c = await post(`${E.IG_USER_ID}/media`, { media_type: 'REELS', video_url: url, caption: `${s.caption}\n\n${tags}`, share_to_feed: 'true', ...(s.cover && { thumb_offset: String(s.cover) }) }, 'Instagram hazırlık');
     for (let i = 0; ; i++) { const q = await j(await fetch(`${G}/${c.id}?fields=status_code,status`, { headers: h }), 'Instagram durum'); if (q.status_code === 'FINISHED') break; if (q.status_code === 'ERROR' || i > 40) throw new Error('Instagram işleme: ' + q.status); await new Promise(r => setTimeout(r, 10000)); }
     mark(); return (await post(`${E.IG_USER_ID}/media_publish`, { creation_id: c.id }, 'Instagram yayın')).id;
   }

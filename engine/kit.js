@@ -8,7 +8,7 @@ const fit = (c, s, max, w = 960) => { c.font = `700 100px SG`; return Math.min(m
 export const S = o => ({ dur: 11, ...o, tags: [...o.tags, 'stickman', 'animation'], hits: [...(o.hits || []), [o.end[0], 'chime'], [o.end[0] + .8, 'tick']], draw(c, t) {
   const w = E(t, ...o.w), k = o.sky; sky(c, mix(k[0], k[2], w), mix(k[1], k[3], w), o.seed, t); cam(c, ...o.cam(t, w), () => o.world(c, t, w)); vignette(c);
   for (const [s, a, b, size = 62, col = '#fff', x = W / 2, y = 330] of o.labels || []) { const q = typeof s === 'function' ? s(t) : s; if (t >= a && t < b) text(c, q, y, { size: fit(c, q, size, x === W / 2 ? 960 : 460), x, col, a: Math.min(1, (a ? (t - a) / .3 : 1), (b - t) / .3) }); }
-  const [t0, l1, l2] = o.end, z = Math.min(fit(c, l1, 72), fit(c, l2, 72)); text(c, l1, 330, { size: z, type: seg(t, t0, t0 + .6), a: +(t > t0) }); text(c, l2, 418, { size: z, col: AMBER, type: seg(t, t0 + .8, t0 + 1.4), a: +(t > t0 + .8) }); mark(c); } });
+  const [t0, l1, l2] = o.end, z = Math.min(fit(c, l1, 84), fit(c, l2, 84)); text(c, l1, 330, { size: z, type: seg(t, t0, t0 + .6), a: +(t > t0) }); text(c, l2, 418, { size: z, col: AMBER, type: seg(t, t0 + .8, t0 + 1.4), a: +(t > t0 + .8) }); mark(c); } });
 export const P = {
   sad: { hip: 22, lean: .3, wind: .15, eyes: 'sad', look: [0, .8], feet: [[78, 0], [100, 0]], hands: [[50, 80], [62, 74]] },
   sit: { hip: 26, lean: -.16, wind: .5, eyes: 'happy', feet: [[82, 0], [104, 0]], hands: [[42, 78], [54, 76]] },

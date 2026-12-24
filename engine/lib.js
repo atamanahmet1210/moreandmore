@@ -12,14 +12,28 @@ export const rng = s => () => { s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ 
 export const mix = (a, b, k) => { const p = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)); const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(lerp(v, B[i], clamp(k))).toString(16).padStart(2, '0')).join(''); };
 export const canvas = () => createCanvas(W, H);
 
+// Açılış: yakın plandan geri çekilme + büyük yazı. UI.top: açılış yazısı dururken sahnenin kendi üst yazıları gizlenir. UI.foc: ana figürün ekrandaki yeri.
+export const UI = { top: 1, foc: null };
+const lum = h => .2126 * parseInt(h.slice(1, 3), 16) + .7152 * parseInt(h.slice(3, 5), 16) + .0722 * parseInt(h.slice(5, 7), 16);
+const lift = (h, min) => { const l = lum(h); if (l >= min) return h; const g = Math.min(2.1, min / Math.max(l, 1)); return '#' + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(h.slice(i, i + 2), 16) * g + 4 * (1 - l / min))).toString(16).padStart(2, '0')).join(''); };
+export function opener(s, hook) { if (!hook) return s; const [l1, l2] = hook.split('|'), draw = s.draw; let foc;
+  const fit = (c, q, max) => { c.font = '700 100px SG'; return Math.min(max, 960 / c.measureText(q).width * 100); };
+  return { ...s, hits: [[0, 'thud'], ...(s.hits || [])], drop: Math.min(s.drop ?? 2, 2.4), draw(c, t) {
+    if (!foc) { const M = c.getTransform(); UI.foc = null; draw(c, 0); const f = UI.foc ? [(UI.foc[0] - M.e) / M.a, (UI.foc[1] - M.f) / M.d] : [W / 2, 1100]; foc = [clamp(lerp(f[0], W / 2, .6), 330, 750), clamp(lerp(f[1], 1130, .4), 900, 1300)]; }
+    const k = ease(seg(t, .15, 1.7)), z = lerp(1.48, 1, k), h = 1 - seg(t, 1.9, 2.2); UI.top = seg(t, 2.2, 2.5);
+    c.save(); c.translate(lerp(W / 2, foc[0], k), lerp(1230, foc[1], k)); c.scale(z, z); c.translate(-foc[0], -foc[1]); draw(c, t); c.restore(); UI.top = 1;
+    if (h > 0) { c.save(); c.globalAlpha = h; const g = c.createLinearGradient(0, 120, 0, 760); g.addColorStop(0, 'rgba(6,8,18,.62)'); g.addColorStop(.6, 'rgba(6,8,18,.5)'); g.addColorStop(1, 'rgba(6,8,18,0)'); c.fillStyle = g; c.fillRect(0, 0, W, 760);
+      const p = 1 + .07 * (1 - out(seg(t, 0, .22))); c.translate(W / 2, 430); c.scale(p, p); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.strokeStyle = 'rgba(6,8,18,.95)';
+      [[l1, -66, '#fff'], [l2, 66, AMBER]].forEach(([q, y, col]) => { const n = fit(c, q, 128); c.font = `700 ${n}px SG`; c.lineWidth = 22; c.strokeText(q, 0, y); c.fillStyle = col; c.fillText(q, 0, y); }); c.restore(); } } }; }
 export function sky(c, top, bot, seed = 1, t = 0) {
+  top = lift(top, 62); bot = lift(bot, 108);
   const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, top); g.addColorStop(1, bot);
   c.fillStyle = g; c.fillRect(0, 0, W, H);
   const r = rng(seed); c.fillStyle = '#fff';
   for (let i = 0; i < 46; i++) { const x = r() * W, y = r() * H, v = 8 + r() * 26, s = 1 + r() * 2.4; c.globalAlpha = .1 + r() * .25; c.beginPath(); c.arc((x + Math.sin(t * .6 + i) * 14), (y - t * v + H * 3) % H, s, 0, 7); c.fill(); }
   c.globalAlpha = 1;
 }
-export function vignette(c) { const g = c.createRadialGradient(W / 2, H * .52, H * .3, W / 2, H * .52, H * .72); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.5)'); c.fillStyle = g; c.fillRect(0, 0, W, H); const q = c.createLinearGradient(0, 120, 0, 760); q.addColorStop(0, 'rgba(8,10,22,.5)'); q.addColorStop(.5, 'rgba(8,10,22,.42)'); q.addColorStop(1, 'rgba(8,10,22,0)'); c.fillStyle = q; c.fillRect(0, 0, W, 760); }
+export function vignette(c) { const g = c.createRadialGradient(W / 2, H * .52, H * .3, W / 2, H * .52, H * .72); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,.34)'); c.fillStyle = g; c.fillRect(0, 0, W, H); const q = c.createLinearGradient(0, 120, 0, 760); q.addColorStop(0, 'rgba(8,10,22,.44)'); q.addColorStop(.5, 'rgba(8,10,22,.38)'); q.addColorStop(1, 'rgba(8,10,22,0)'); c.fillStyle = q; c.fillRect(0, 0, W, 760); }
 export function glow(c, x, y, r, col, a = 1) { const g = c.createRadialGradient(x, y, 0, x, y, r); for (let i = 0; i <= 8; i++) { const k = i / 8; g.addColorStop(k, col + Math.round(255 * (1 - k) ** 2.4).toString(16).padStart(2, '0')); } c.save(); c.globalAlpha *= a; c.globalCompositeOperation = 'lighter'; c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.restore(); }
 // dünya koordinatı: zemin y=0, yukarısı negatif
 export function cam(c, x, y, z, fn) { c.save(); c.translate(W / 2, 1200); c.scale(z, z); c.translate(-x, -y); fn(); c.restore(); }
@@ -32,6 +46,7 @@ export const swing = d => { const a = Math.sin(d / (2 * STRIDE / .6) * 2 * Math.
 export function figure(c, o) {
   const { x = 0, y = 0, s = 1, face = 1, lean = 0, hip = 132, t = 0, scarf = AMBER, wind = 1, eyes = 'open', look = [0, 0], ink = INK } = o;
   const feet = o.feet || [[-20, 0], [20, 0]], hands = o.hands || [[-16, 106], [18, 106]];
+  if (scarf === AMBER && !UI.foc && s > .3) { const m = c.getTransform(); UI.foc = [m.a * x + m.c * (y - 150) + m.e, m.b * x + m.d * (y - 150) + m.f]; }
   c.save(); c.translate(x, y); c.scale(s * face, s);
   const hp = [0, -hip - 13], sh = [hp[0] + Math.sin(lean) * 104, hp[1] - Math.cos(lean) * 104], hd = [sh[0] + Math.sin(lean * 1.2 + look[0] * .25) * 58, sh[1] - Math.cos(lean) * 56 ];
   line(c, ik(sh, [sh[0] + hands[0][0], sh[1] + hands[0][1]], 56, 56, 1), 21, ink);
@@ -54,7 +69,7 @@ export function figure(c, o) {
   c.restore();
 }
 export function text(c, s, y, { size = 60, a = 1, x = W / 2, col = '#fff', type = 1, sp = 1 } = {}) {
-  if (a <= 0) return; c.save(); c.globalAlpha = a; c.font = `700 ${size}px SG`; c.letterSpacing = sp + 'px'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = col; c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 18;
+  if (y < 600) a *= UI.top; if (a <= 0) return; c.save(); c.globalAlpha = a; c.font = `700 ${size}px SG`; c.letterSpacing = sp + 'px'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = col; c.shadowColor = 'rgba(4,6,16,.9)'; c.shadowBlur = 26;
   c.fillText(s.slice(0, Math.ceil(s.length * type)), x - c.measureText(s).width / 2, y); c.restore();
 }
 export const endline = (c, t, t0, l1, l2) => { text(c, l1, 330, { size: 70, type: seg(t, t0, t0 + .6) , a: +(t > t0)}); if (l2) text(c, l2, 418, { size: 70, col: AMBER, type: seg(t, t0 + .8, t0 + 1.4), a: +(t > t0 + .8) }); };

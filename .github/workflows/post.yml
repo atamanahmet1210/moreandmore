@@ -1,14 +1,33 @@
 name: post
 on:
-  schedule: # 11:17 ve 18:17 New York (kış saati); sonrakiler yedek, video çıktıysa atlanır
-    - cron: '17,37,57 16-18 * * *'
-    - cron: '17,37,57 23 * * *'
-    - cron: '17,37,57 0-1 * * *'
+  schedule: # paylaşım 16:17 ve 23:17 UTC; GitHub geç başlattığı için gün boyu denenir, saat kontrolü scripts/slot.js
+    - cron: '7,37 0-3,8-23 * * *'
   workflow_dispatch:
-concurrency: { group: post, cancel-in-progress: false }
-permissions: { contents: write, issues: write }
+permissions: { contents: write, issues: write, actions: read }
 jobs:
+  wait:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    outputs: { due: "${{ steps.slot.outputs.due }}" }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+      IG_TOKEN: ${{ secrets.IG_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - id: slot
+        run: |
+          node scripts/slot.js > s; . ./s; cat s
+          if [ "$due" = true ] && [ "$wait" -gt 0 ]; then
+            older=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/post.yml/runs?status=in_progress&event=schedule" --jq "[.workflow_runs[]|select(.id<$GITHUB_RUN_ID)]|length")
+            if [ "$older" -gt 0 ]; then echo "başka çalışma zaten bekliyor"; due=false; else sleep "$wait"; fi
+          fi
+          echo "due=$due" >> "$GITHUB_OUTPUT"
   post:
+    needs: wait
+    if: needs.wait.outputs.due == 'true'
+    concurrency: { group: post, cancel-in-progress: false }
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:

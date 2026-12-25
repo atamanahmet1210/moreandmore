@@ -59,7 +59,7 @@ export function figure(c, o) {
   [...up, ...dn].forEach((p, i) => i ? c.lineTo(...p) : c.moveTo(...p)); if (scarf !== 'none') c.fill();
   c.fillStyle = ink; c.beginPath(); c.arc(hd[0], hd[1], 46, 0, 7); c.fill();
   if (scarf !== 'none') line(c, [[sh[0] - 19, sh[1] - 9], [sh[0] + 19, sh[1] - 7]], 27, scarf);
-  const ex = hd[0] + 15 + look[0] * 9, ey = hd[1] - 2 + look[1] * 13, blink = (t % 3.1) < .11;
+  const ex = hd[0] + 15 + look[0] * 9, ey = hd[1] - 2 + look[1] * 13, blink = t > .2 && (t % 3.1) < .11;
   c.fillStyle = c.strokeStyle = '#fff';
   if (eyes !== 'none') for (const d of [-13, 13]) {
     if (eyes === 'happy') { c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.arc(ex + d, ey + 4, 7, Math.PI * 1.1, Math.PI * 1.9); c.stroke(); }

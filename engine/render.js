@@ -1,7 +1,7 @@
 // node engine/render.js <sahne> [--stills]
 import { spawn } from 'node:child_process'; import { once } from 'node:events'; import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 import { canvas, opener, W, H, FPS } from './lib.js'; import hooks from './hooks.js'; import { wav } from './audio.js';
-export const load = async id => opener((await import(pathToFileURL(path.resolve('scenes', id + '.js')))).default, hooks[id.slice(0, 3)]);
+export const load = async id => opener((await import(pathToFileURL(path.resolve('scenes', id + '.js')))).default, hooks[id.split('-')[0]]);
 export async function render(id, outDir = 'out') {
   const s = await load(id); fs.mkdirSync(outDir, { recursive: true });
   const cv = canvas(), c = cv.getContext('2d'), a = `${outDir}/${id}.wav`, mp4 = `${outDir}/${id}.mp4`; fs.writeFileSync(a, wav(s));

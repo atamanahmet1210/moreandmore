@@ -1,7 +1,8 @@
 name: post-dizi
-# Gece Dizileri: günde 1 bölüm, 20:30 Türkiye. Zamanlayıcı, kanal açılışında eklenecek:
-#   schedule: [{ cron: '11,41 0-3,9-23 * * *' }]
+# Gece Dizileri: günde 1 bölüm, 20:30 Türkiye (17:30 UTC). GitHub geç başlattığı için gün boyu denenir; ilk erken gelen tam saati bekler (scripts/slot.js).
 on:
+  schedule:
+    - cron: '11,41 0-3,9-23 * * *'
   workflow_dispatch:
 permissions: { contents: write, issues: write, actions: read }
 env:

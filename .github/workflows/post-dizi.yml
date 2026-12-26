@@ -1,12 +1,15 @@
 name: post-dizi
-# Gece Dizileri: günde 1 bölüm, 20:30 Türkiye (17:30 UTC). GitHub geç başlattığı için gün boyu denenir; ilk erken gelen tam saati bekler (scripts/slot.js).
+# Gece Dizileri: günde 2 bölüm, 12:00 ve 20:00 Türkiye (09:00 ve 17:00 UTC). GitHub geç başlattığı için gün boyu denenir; ilk erken gelen tam saati bekler (scripts/slot.js).
 on:
   schedule:
-    - cron: '11,41 0-3,9-23 * * *'
+    - cron: '11,41 * * * *'
   workflow_dispatch:
+    inputs:
+      bekle: { description: 'Sıradaki yayın saatini bekle (kapalıysa hemen paylaşır)', type: boolean, default: false }
 permissions: { contents: write, issues: write, actions: read }
 env:
   CHANNEL: gece
+  PLAN: ${{ github.event_name == 'schedule' || inputs.bekle }}
   STATE: state-dizi.json
   GH_TOKEN: ${{ github.token }}
   YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
@@ -26,7 +29,7 @@ jobs:
         run: |
           node scripts/slot.js > s; . ./s; cat s
           if [ "$due" = true ] && [ "$wait" -gt 0 ]; then
-            older=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/post-dizi.yml/runs?status=in_progress&event=schedule" --jq "[.workflow_runs[]|select(.id<$GITHUB_RUN_ID)]|length")
+            older=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/post-dizi.yml/runs?status=in_progress" --jq "[.workflow_runs[]|select(.id<$GITHUB_RUN_ID)]|length")
             if [ "$older" -gt 0 ]; then echo "başka çalışma zaten bekliyor"; due=false; else sleep "$wait"; fi
           fi
           echo "due=$due" >> "$GITHUB_OUTPUT"

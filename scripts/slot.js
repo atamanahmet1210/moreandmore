@@ -2,10 +2,11 @@
 // Hedefler UTC: 16:17 (T16, pencere 11-18) ve 23:17 (T23, pencere 18-11). Hedeften sonra gelen çalışma beklemeden paylaşır.
 import fs from 'node:fs'; import { pathToFileURL } from 'node:url';
 const clock = () => new Date(process.env.NOW || Date.now());
-// CHANNEL=gece: günde tek paylaşım, 17:30 UTC = 20:30 Türkiye (pencere 12-12)
+// CHANNEL=gece: günde 2 paylaşım, 09:00 ve 17:00 UTC = 12:00 ve 20:00 Türkiye (pencereler 4-13 ve 13-4). PLAN=true: elle başlatılan çalışma da saatini bekler.
 const G = process.env.CHANNEL === 'gece', day = (d, back) => { const x = new Date(d); if (back) x.setUTCDate(x.getUTCDate() - 1); return x.toISOString().slice(0, 10); };
-export const slot = (now = clock()) => { const h = now.getUTCHours(); return G ? day(now, h < 12) + 'T17' : day(now, h < 11) + (h >= 11 && h < 18 ? 'T16' : 'T23'); };
-export const wait = (now = clock()) => Math.max(0, Math.ceil((new Date(slot(now) + (G ? ':30:00Z' : ':17:00Z')) - now) / 1000));
+export const slot = (now = clock()) => { const h = now.getUTCHours(); return G ? day(now, h < 4) + (h >= 4 && h < 13 ? 'T09' : 'T17') : day(now, h < 11) + (h >= 11 && h < 18 ? 'T16' : 'T23'); };
+export const wait = (now = clock()) => Math.max(0, Math.ceil((new Date(slot(now) + (G ? ':00:00Z' : ':17:00Z')) - now) / 1000));
 export const targets = E => [E.YT_REFRESH_TOKEN && 'youtube', E.IG_TOKEN && 'instagram'].filter(Boolean);
-export const due = (state, E) => targets(E).filter(p => E.GITHUB_EVENT_NAME !== 'schedule' || state._slot?.[p] !== slot());
-if (import.meta.url === pathToFileURL(process.argv[1]).href) { const s = fs.existsSync(process.env.STATE || 'state.json') ? JSON.parse(fs.readFileSync(process.env.STATE || 'state.json')) : {}, E = process.env, t = targets(E); console.log(`due=${!t.length || due(s, E).length > 0}\nwait=${E.GITHUB_EVENT_NAME === 'schedule' ? wait() : 0}`); }
+const plan = E => E.PLAN === 'true' || E.GITHUB_EVENT_NAME === 'schedule';
+export const due = (state, E) => targets(E).filter(p => !plan(E) || state._slot?.[p] !== slot());
+if (import.meta.url === pathToFileURL(process.argv[1]).href) { const s = fs.existsSync(process.env.STATE || 'state.json') ? JSON.parse(fs.readFileSync(process.env.STATE || 'state.json')) : {}, E = process.env, t = targets(E); console.log(`due=${!t.length || due(s, E).length > 0}\nwait=${plan(E) ? wait() : 0}`); }

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       bekle: { description: 'Sıradaki yayın saatini bekle (kapalıysa hemen paylaşır)', type: boolean, default: false }
-permissions: { contents: write, issues: write, actions: read }
+permissions: { contents: write, issues: write, actions: write }
 env:
   CHANNEL: gece
   PLAN: ${{ github.event_name == 'schedule' || inputs.bekle }}
@@ -27,6 +27,7 @@ jobs:
         with: { ref: main }
       - id: slot
         run: |
+          [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$PLAN" = true ] && sleep 60 && git pull -q
           node scripts/slot.js > s; . ./s; cat s
           if [ "$due" = true ] && [ "$wait" -gt 0 ]; then
             older=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/post-dizi.yml/runs?status=in_progress" --jq "[.workflow_runs[]|select(.id<$GITHUB_RUN_ID)]|length")
@@ -57,6 +58,11 @@ jobs:
           [ -f "$STATE" ] || exit 0
           git config user.name bot; git config user.email bot@users.noreply.github.com
           git add "$STATE"; git diff --cached --quiet || { git commit -qm "state dizi"; for i in 1 2 3; do git pull -q --rebase && git push -q && break; sleep 5; done; }
+      - name: extra slot
+        if: always() && steps.slot.outputs.due == 'true' && steps.slot.outputs.ek != 'true'
+        run: |
+          node scripts/slot.js > s; . ./s; cat s
+          if [ "$ek" = true ] && [ "$due" = true ]; then gh workflow run post-dizi.yml -f bekle=true; fi
       - name: low queue warning
         if: always() && steps.post.outputs.left != '' && fromJSON(steps.post.outputs.left) < 2
         run: gh issue list --state open --search "Dizi queue low in:title" --json number -q '.[0].number' | grep -q . || gh issue create --title "Dizi queue low" --body "${{ steps.post.outputs.left }} episodes left."

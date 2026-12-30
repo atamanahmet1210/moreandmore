@@ -8,7 +8,9 @@ const ids = SHOW ? (fs.existsSync('episodes') ? fs.readdirSync('episodes') : [])
 const targets = conf(E), now = slot(), done = p => { (state._slot ??= {})[p] = now; };
 if (!dry && !targets.length) throw new Error('Yükleme anahtarları tanımlı değil');
 // Her platformun sırası ayrıdır: biri geride kalsa da diğeri boş geçmez. "pending": yükleme sonucu belirsiz, çift paylaşım olmasın diye elle bakılır.
-const queue = p => ids.filter(i => !state[i]?.[p]);
+// episodes/*.json içindeki "gun" (UTC an): o andan önce paylaşılmaz.
+const early = i => SHOW && Date.now() < Date.parse(JSON.parse(fs.readFileSync(`episodes/${i}.json`)).gun || 0);
+const queue = p => ids.filter(i => !state[i]?.[p] && !early(i));
 const make = async id => { if (SHOW) { const s = JSON.parse(fs.readFileSync(`episodes/${id}.json`)); fs.mkdirSync('out', { recursive: true }); execFileSync('gh', ['release', 'download', REL, '-p', id + '.mp4', '-D', 'out', '--clobber']); return { id, s, file: `out/${id}.mp4`, tags: s.tags.map(t => '#' + t).join(' ') }; } const { default: s } = await import(pathToFileURL(path.resolve('scenes', id + '.js'))), file = await render(id); console.log('üretildi', file); return { id, s, file, tags: s.tags.map(t => '#' + t).join(' ') }; };
 if (dry) { await make(E.SCENE || ids[0]); process.exit(0); }
 const j = async (r, w) => { const b = await r.json().catch(() => ({})); if (!r.ok) throw new Error(`${w}: ${r.status} ${JSON.stringify(b.error?.message || b.error || b)}`); return b; };
@@ -31,10 +33,10 @@ const api = {
 };
 let bad = 0; const made = {};
 for (const p of due(state, E)) {
-  const id = queue(p)[0]; if (!id) { bad = 1; done(p); save(); console.error(p + ': Kuyruk boş, scenes/ klasörüne yeni sahne eklenmeli'); continue; }
+  const id = queue(p)[0]; if (!id && SHOW && ids.some(i => !state[i]?.[p])) { console.log(p + ': sıradaki bölümün günü gelmedi'); done(p); save(); continue; } if (!id) { bad = 1; done(p); save(); console.error(p + ': Kuyruk boş, scenes/ klasörüne yeni sahne eklenmeli'); continue; }
   try { const v = made[id] ??= await make(id); state[id] ??= {}; state[id][p] = await api[p](v, () => { state[id][p] = 'pending'; done(p); save(); }); done(p); state[id].at = new Date().toISOString(); console.log(p, id, 'tamam', state[id][p]); } catch (e) { bad = 1; console.error(p, id, e.message); }
   save();
 }
-const left = Math.min(...targets.map(p => queue(p).length)); console.log('kuyrukta kalan', left);
+const left = Math.min(...targets.map(p => ids.filter(i => !state[i]?.[p]).length)); console.log('kuyrukta kalan', left);
 if (E.GITHUB_OUTPUT) fs.appendFileSync(E.GITHUB_OUTPUT, `left=${left}\n`);
 process.exitCode = bad;

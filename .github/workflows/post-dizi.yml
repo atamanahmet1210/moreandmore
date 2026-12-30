@@ -1,5 +1,5 @@
 name: post-dizi
-# Gece Dizileri: günde 2 bölüm, 12:00 ve 20:00 Türkiye (09:00 ve 17:00 UTC). GitHub geç başlattığı için gün boyu denenir; ilk erken gelen tam saati bekler (scripts/slot.js).
+# Gece Dizileri: günde 1 bölüm, 19:00 Türkiye (16:00 UTC). GitHub geç başlattığı için gün boyu denenir; ilk erken gelen tam saati bekler (scripts/slot.js).
 on:
   schedule:
     - cron: '11,41 * * * *'
